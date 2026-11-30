@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Hide main Kanban menu item for standard users (TASK-125):** `AaKanbanMenuItem` in `auth_hooks.py` now renders only when the user can manage boards (`user_can_manage_boards`) or has access to at least one active non-member board (`is_members_board=False`), so users who only see public Member Boards no longer see the "Kanban" (All Boards) menu item.
+
 ## [2.1.6] - 2026-11-29
 
 ### Fixed

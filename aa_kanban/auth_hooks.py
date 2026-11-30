@@ -19,7 +19,18 @@ class AaKanbanMenuItem(MenuItemHook):
         )
 
     def render(self, request):
-        if request.user.has_perm("aa_kanban.basic_access"):
+        if not request.user.has_perm("aa_kanban.basic_access"):
+            return ""
+        from .models import Board
+        from .permissions import user_can_manage_boards
+
+        if (
+            user_can_manage_boards(request.user)
+            or Board.objects.active()
+            .visible_to(request.user)
+            .filter(is_members_board=False)
+            .exists()
+        ):
             return super().render(request)
         return ""
 
