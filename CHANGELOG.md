@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Show installed version in SPA header (TASK-126):** Replaced the static `Modern UI` badge in `frontend/src/App.tsx` with the actual installed `aa_kanban.__version__` (`vX.Y.Z`) passed via `data-version` in `spa.html`.
+
 ## [2.1.7] - 2026-11-30
 
 ### Changed

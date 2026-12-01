@@ -216,9 +216,11 @@ export function App() {
               <span className="font-semibold text-base group-hover:text-primary transition-colors">
                 {config.appName}
               </span>
-              <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                Modern UI
-              </span>
+              {config.version && (
+                <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  v{config.version}
+                </span>
+              )}
             </div>
             <p className="text-xs text-muted-foreground m-0">
               Boards, Tickets &amp; Workflows

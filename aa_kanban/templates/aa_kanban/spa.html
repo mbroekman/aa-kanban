@@ -20,6 +20,7 @@
      data-settings-url="{% url 'aa_kanban:settings' %}"
      data-ticket-url="{% url 'aa_kanban:create_ticket' %}"
      data-app-name="{% if app_name %}{{ app_name }}{% else %}{% kanban_app_name %}{% endif %}"
+     data-version="{% kanban_version %}"
      data-csrf-token="{{ csrf_token }}">
 </div>
 {% endblock %}

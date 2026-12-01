@@ -22,6 +22,7 @@ export interface SpaConfig {
   settingsUrl: string;
   ticketUrl: string;
   appName: string;
+  version: string;
   csrfToken: string;
 }
 
@@ -37,6 +38,7 @@ export function getSpaConfig(): SpaConfig {
     settingsUrl: root?.dataset.settingsUrl || "/kanban/settings/",
     ticketUrl: root?.dataset.ticketUrl || "/kanban/tickets/create/",
     appName: root?.dataset.appName || "Kanban",
+    version: root?.dataset.version || "",
     csrfToken: root?.dataset.csrfToken || getCsrfFromCookie(),
   };
 }

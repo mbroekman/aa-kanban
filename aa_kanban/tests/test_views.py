@@ -125,6 +125,7 @@ class TestBoardListView:
         content = response.content.decode("utf-8")
         assert "Custom Project Manager" in content
         assert f"v{__version__}" in content
+        assert f'data-version="{__version__}"' in content
 
 
 @pytest.mark.django_db
