@@ -34,8 +34,19 @@ $BuiltAssets = Join-Path $BuildDir "..\aa_kanban\static\aa_kanban\spa"
 $LocalOut = Join-Path (Split-Path -Parent $BuildDir) "aa_kanban\static\aa_kanban\spa"
 Write-Host "Copying built bundle to $OutDir"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-if (Test-Path (Join-Path $OutDir "assets")) {
-    Remove-Item (Join-Path $OutDir "assets") -Recurse -Force
+$OutAssets = Join-Path $OutDir "assets"
+if (Test-Path $OutAssets) {
+    Remove-Item $OutAssets -Recurse -Force
 }
-Copy-Item -Path (Join-Path $LocalOut "assets") -Destination (Join-Path $OutDir "assets") -Recurse -Force
+# Copy the folder's contents, not the folder: Copy-Item nests the source
+# folder when the destination still exists (Google Drive can lag on delete),
+# which produced spa/assets/assets/ and broke the template's static paths.
+New-Item -ItemType Directory -Force -Path $OutAssets | Out-Null
+Copy-Item -Path (Join-Path $LocalOut "assets\*") -Destination $OutAssets -Recurse -Force
+if (-not (Test-Path (Join-Path $OutAssets "index.js"))) {
+    throw "Build output missing: $OutAssets\index.js"
+}
+if (Test-Path (Join-Path $OutAssets "assets")) {
+    throw "Nested assets folder found in $OutAssets"
+}
 Write-Host "Done! Built SPA assets at $OutDir"
