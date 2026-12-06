@@ -1,6 +1,7 @@
 export interface UserRef {
   id: number;
   username: string;
+  display_name?: string;
 }
 
 export interface GroupRef {
@@ -105,6 +106,7 @@ export interface BoardDetail {
     stale_card_alert_hours?: number;
     stale_card_repeat_hours?: number;
     archive_after_days?: number;
+    ticket_close_behavior?: "stay_open" | "auto_close" | "ask";
     view_group_ids?: number[];
     write_group_ids?: number[];
     can_write: boolean;
@@ -140,6 +142,7 @@ export interface SummaryBoard {
     cards: {
       id: number;
       title: string;
+      color: string;
       due_date: string | null;
       labels: LabelItem[];
       assignees: UserRef[];

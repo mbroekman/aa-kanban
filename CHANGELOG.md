@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Assignee dropdown & filtered main-character users (TASK-127):** Filtered board/settings user lists to active users with a main character and `aa_kanban.basic_access` (removing unlinked/alt/guest accounts and the 200-user cap), and replaced the assignee badge wall in `CardDetailDialog` with removable chips and a dropdown selector.
+- **Full card color tinting (TASK-127):** Updated `BoardView` and `SummaryView` cards to render tinted backgrounds and borders matching the selected card color (`primary`, `secondary`, `success`, `danger`, `warning`, `info`) across both light and dark themes.
+- **Configurable ticket thread close behavior (TASK-127):** Added `Board.ticket_close_behavior` (`stay_open`, `auto_close`, `ask`) in Board Settings (`Discord & Alerts` tab) and migration `0029_board_ticket_close_behavior`, with an in-page confirmation dialog when set to `Ask if to close the ticket`.
+
 ## [2.1.8] - 2026-12-01
 
 ### Changed

@@ -382,3 +382,137 @@ class TestCloseCardThreadApi:
             reverse("aa_kanban:spa_api_close_card_thread", kwargs={"card_id": card.id})
         )
         assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+def test_api_board_detail_filters_users_to_active_main_with_access(
+    client, basic_user, board_with_writer
+):
+    """Board users list excludes accounts without a main character or Kanban access."""
+    # Unlinked service/alt account (no main character, even with basic_access)
+    no_main = AuthUtils.create_user("alt_no_main")
+    AuthUtils.add_permission_to_user_by_name("aa_kanban.basic_access", no_main)
+
+    # Guest/alt account with main character but no aa_kanban.basic_access
+    no_perm = AuthUtils.create_user("guest_with_char")
+    AuthUtils.add_main_character(no_perm, "Guest Char", character_id=91099)
+
+    client.force_login(basic_user)
+    resp = client.get(
+        reverse(
+            "aa_kanban:spa_api_board_detail",
+            kwargs={"board_slug": board_with_writer.slug},
+        )
+    )
+    assert resp.status_code == 200
+    users = resp.json()["users"]
+    usernames = {u["username"] for u in users}
+    assert "spa_pilot" in usernames
+    assert "alt_no_main" not in usernames
+    assert "guest_with_char" not in usernames
+    pilot = next(u for u in users if u["username"] == "spa_pilot")
+    assert pilot["display_name"] == "SPA Pilot"
+
+
+@pytest.mark.django_db
+class TestTicketCloseBehavior:
+    """Board.ticket_close_behavior controls thread closing on move to last list."""
+
+    @pytest.fixture
+    def ticket_card(self, board_with_writer):
+        list_todo = board_with_writer.lists.get(name="To Do")
+        return Card.objects.create(
+            list=list_todo,
+            title="Ticket Behavior Card",
+            discord_thread_id=777888999,
+        )
+
+    def test_stay_open_does_not_close_or_prompt(
+        self, client, basic_user, board_with_writer, ticket_card
+    ):
+        board_with_writer.ticket_close_behavior = Board.ThreadCloseBehavior.STAY_OPEN
+        board_with_writer.save(update_fields=["ticket_close_behavior"])
+        last_list = board_with_writer.lists.order_by("order", "id").last()
+
+        client.force_login(basic_user)
+        with (
+            patch("aa_kanban.tasks.close_ticket_thread.delay") as mock_close,
+            patch("aa_kanban.tasks.notify_ticket_thread.delay") as mock_notify,
+        ):
+            resp = client.post(
+                reverse(
+                    "aa_kanban:spa_api_move_card", kwargs={"card_id": ticket_card.id}
+                ),
+                json.dumps({"target_list_id": last_list.id, "new_position": 0}),
+                content_type="application/json",
+            )
+        assert resp.status_code == 200
+        payload = resp.json()
+        assert payload["thread_closed"] is False
+        assert payload["prompt_close_thread"] is False
+        mock_close.assert_not_called()
+        mock_notify.assert_called_once()
+
+    def test_ask_sets_prompt_close_thread_without_auto_closing(
+        self, client, basic_user, board_with_writer, ticket_card
+    ):
+        board_with_writer.ticket_close_behavior = Board.ThreadCloseBehavior.ASK
+        board_with_writer.save(update_fields=["ticket_close_behavior"])
+        last_list = board_with_writer.lists.order_by("order", "id").last()
+
+        client.force_login(basic_user)
+        with (
+            patch("aa_kanban.tasks.close_ticket_thread.delay") as mock_close,
+            patch("aa_kanban.tasks.notify_ticket_thread.delay") as mock_notify,
+        ):
+            resp = client.post(
+                reverse(
+                    "aa_kanban:spa_api_move_card", kwargs={"card_id": ticket_card.id}
+                ),
+                json.dumps({"target_list_id": last_list.id, "new_position": 0}),
+                content_type="application/json",
+            )
+        assert resp.status_code == 200
+        payload = resp.json()
+        assert payload["thread_closed"] is False
+        assert payload["prompt_close_thread"] is True
+        mock_close.assert_not_called()
+        mock_notify.assert_called_once()
+
+    def test_edit_board_updates_ticket_close_behavior(
+        self, client, basic_user, board_with_writer
+    ):
+        AuthUtils.add_permission_to_user_by_name("aa_kanban.manage_boards", basic_user)
+        client.force_login(basic_user)
+        resp = client.post(
+            reverse(
+                "aa_kanban:spa_api_edit_board",
+                kwargs={"board_slug": board_with_writer.slug},
+            ),
+            json.dumps(
+                {"name": board_with_writer.name, "ticket_close_behavior": "ask"}
+            ),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        board_with_writer.refresh_from_db()
+        assert board_with_writer.ticket_close_behavior == Board.ThreadCloseBehavior.ASK
+
+
+@pytest.mark.django_db
+def test_api_summary_includes_card_color_and_assignee_display_name(
+    client, basic_user, board_with_writer
+):
+    """Summary endpoint exposes card color and main-character display_name."""
+    list_todo = board_with_writer.lists.get(name="To Do")
+    card = Card.objects.create(list=list_todo, title="Colored Card", color="warning")
+    card.assignees.add(basic_user)
+
+    client.force_login(basic_user)
+    resp = client.get(reverse("aa_kanban:spa_api_summary"))
+    assert resp.status_code == 200
+    boards = resp.json()["boards"]
+    assert len(boards) == 1
+    todo_payload = next(lst for lst in boards[0]["lists"] if lst["name"] == "To Do")
+    assert todo_payload["cards"][0]["color"] == "warning"
+    assert todo_payload["cards"][0]["assignees"][0]["display_name"] == "SPA Pilot"

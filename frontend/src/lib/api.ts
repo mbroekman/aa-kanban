@@ -234,7 +234,7 @@ export async function moveCard(
   cardId: number,
   targetListId: number,
   newPosition: number
-): Promise<{ ok: boolean; thread_closed?: boolean }> {
+): Promise<{ ok: boolean; thread_closed?: boolean; prompt_close_thread?: boolean }> {
   const { apiPrefix } = getSpaConfig();
   return requestJson(`${apiPrefix}cards/${cardId}/move/`, {
     method: "POST",

@@ -49,10 +49,40 @@ def _serialize_user(user: User | None) -> dict[str, Any] | None:
     """Serialize a User to minimal public display data."""
     if user is None:
         return None
+    display_name = user.username
+    profile = getattr(user, "profile", None)
+    main_char = getattr(profile, "main_character", None) if profile else None
+    if main_char and getattr(main_char, "character_name", None):
+        display_name = main_char.character_name
     return {
         "id": user.pk,
         "username": user.username,
+        "display_name": display_name,
     }
+
+
+def _active_kanban_users() -> list[User]:
+    """Return active users with a main character and Kanban access."""
+    return list(
+        User.objects.filter(
+            is_active=True,
+            profile__main_character__isnull=False,
+        )
+        .filter(
+            Q(is_superuser=True)
+            | Q(
+                user_permissions__codename="basic_access",
+                user_permissions__content_type__app_label="aa_kanban",
+            )
+            | Q(
+                groups__permissions__codename="basic_access",
+                groups__permissions__content_type__app_label="aa_kanban",
+            )
+        )
+        .select_related("profile__main_character")
+        .distinct()
+        .order_by("profile__main_character__character_name", "username")
+    )
 
 
 def _serialize_label(label: Label) -> dict[str, Any]:
@@ -216,10 +246,7 @@ def api_board_detail(request: HttpRequest, board_slug: str) -> JsonResponse:
     available_teams = [
         _serialize_team(team) for team in KanbanTeam.objects.order_by("name")
     ]
-    available_users = [
-        _serialize_user(u)
-        for u in User.objects.filter(is_active=True).order_by("username")[:200]
-    ]
+    available_users = [_serialize_user(u) for u in _active_kanban_users()]
 
     return JsonResponse(
         {
@@ -239,6 +266,7 @@ def api_board_detail(request: HttpRequest, board_slug: str) -> JsonResponse:
                 "stale_card_alert_hours": board.stale_card_alert_hours,
                 "stale_card_repeat_hours": board.stale_card_repeat_hours,
                 "archive_after_days": board.archive_after_days,
+                "ticket_close_behavior": board.ticket_close_behavior,
                 "view_group_ids": list(board.view_groups.values_list("pk", flat=True)),
                 "write_group_ids": list(
                     board.write_groups.values_list("pk", flat=True)
@@ -510,6 +538,7 @@ def api_move_card(request: HttpRequest, card_id: int) -> JsonResponse:
                     c.save(update_fields=["order"])
 
     thread_closed = False
+    prompt_close_thread = False
     if source_list.pk != target_list.pk:
         from aa_kanban.tasks import notify_card_creator
 
@@ -538,6 +567,13 @@ def api_move_card(request: HttpRequest, card_id: int) -> JsonResponse:
             thread_closed = dispatch_ticket_thread_move(
                 card, target_list, str(thread_msg)
             )
+            last_list = board.lists.order_by("order", "id").last()
+            prompt_close_thread = (
+                not thread_closed
+                and board.ticket_close_behavior == Board.ThreadCloseBehavior.ASK
+                and last_list is not None
+                and last_list.pk == target_list.pk
+            )
 
         if board.discord_webhook_cards:
             from aa_kanban.utils import send_discord_webhook
@@ -556,7 +592,13 @@ def api_move_card(request: HttpRequest, card_id: int) -> JsonResponse:
             )
             send_discord_webhook(board.discord_webhook_cards, msg)
 
-    return JsonResponse({"ok": True, "thread_closed": thread_closed})
+    return JsonResponse(
+        {
+            "ok": True,
+            "thread_closed": thread_closed,
+            "prompt_close_thread": prompt_close_thread,
+        }
+    )
 
 
 @login_required
@@ -691,6 +733,12 @@ def api_create_board(request: HttpRequest) -> JsonResponse:
                 0, _opt_int(data.get("stale_card_repeat_hours")) or 24
             ),
             archive_after_days=max(0, _opt_int(data.get("archive_after_days")) or 0),
+            ticket_close_behavior=(
+                data.get("ticket_close_behavior")
+                if data.get("ticket_close_behavior")
+                in {c.value for c in Board.ThreadCloseBehavior}
+                else Board.ThreadCloseBehavior.AUTO_CLOSE
+            ),
             created_by=request.user,
         )
         view_ids = data.get("view_group_ids")
@@ -778,6 +826,10 @@ def api_edit_board(request: HttpRequest, board_slug: str) -> JsonResponse:
         )
     if "archive_after_days" in data:
         board.archive_after_days = max(0, _opt_int(data["archive_after_days"]) or 0)
+    if "ticket_close_behavior" in data and data["ticket_close_behavior"] in {
+        c.value for c in Board.ThreadCloseBehavior
+    }:
+        board.ticket_close_behavior = data["ticket_close_behavior"]
 
     with transaction.atomic():
         board.save()
@@ -996,8 +1048,16 @@ def api_summary(request: HttpRequest) -> JsonResponse:
                 Prefetch(
                     "cards",
                     queryset=cards_qs.select_related(
-                        "created_by", "assigned_team"
-                    ).prefetch_related("assignees", "labels"),
+                        "created_by__profile__main_character", "assigned_team"
+                    ).prefetch_related(
+                        Prefetch(
+                            "assignees",
+                            queryset=User.objects.select_related(
+                                "profile__main_character"
+                            ),
+                        ),
+                        "labels",
+                    ),
                 )
             ),
         ),
@@ -1018,6 +1078,7 @@ def api_summary(request: HttpRequest) -> JsonResponse:
                         {
                             "id": c.pk,
                             "title": c.title,
+                            "color": c.color or "",
                             "due_date": (
                                 c.due_date.isoformat() if c.due_date else None
                             ),
@@ -1202,10 +1263,7 @@ def _serialize_settings_payload() -> dict[str, Any]:
             }
             for b in boards
         ],
-        "all_users": [
-            {"id": u.pk, "username": u.username}
-            for u in User.objects.filter(is_active=True).order_by("username")[:300]
-        ],
+        "all_users": [_serialize_user(u) for u in _active_kanban_users()],
         "all_auth_groups": [
             {"id": ag.pk, "name": ag.name} for ag in AuthGroup.objects.order_by("name")
         ],

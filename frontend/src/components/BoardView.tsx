@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
+  closeCardThread,
   createCard,
   createList,
   deleteList,
@@ -61,13 +62,19 @@ interface BoardViewProps {
   onDetailChange: (next: BoardDetail) => void;
 }
 
-const ACCENT_BORDER: Record<string, string> = {
-  primary: "border-l-4 border-l-blue-500",
-  secondary: "border-l-4 border-l-slate-400",
-  success: "border-l-4 border-l-emerald-500",
-  danger: "border-l-4 border-l-red-500",
-  warning: "border-l-4 border-l-amber-400",
-  info: "border-l-4 border-l-cyan-400",
+export const CARD_COLOR_STYLES: Record<string, string> = {
+  primary:
+    "border-blue-500/60 border-l-4 border-l-blue-500 bg-blue-500/15 hover:bg-blue-500/25 dark:bg-blue-500/20 dark:hover:bg-blue-500/30",
+  secondary:
+    "border-slate-400/60 border-l-4 border-l-slate-400 bg-slate-500/15 hover:bg-slate-500/25 dark:bg-slate-500/20 dark:hover:bg-slate-500/30",
+  success:
+    "border-emerald-500/60 border-l-4 border-l-emerald-500 bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30",
+  danger:
+    "border-red-500/60 border-l-4 border-l-red-500 bg-red-500/15 hover:bg-red-500/25 dark:bg-red-500/20 dark:hover:bg-red-500/30",
+  warning:
+    "border-amber-400/60 border-l-4 border-l-amber-400 bg-amber-400/15 hover:bg-amber-400/25 dark:bg-amber-400/20 dark:hover:bg-amber-400/30",
+  info:
+    "border-cyan-400/60 border-l-4 border-l-cyan-400 bg-cyan-400/15 hover:bg-cyan-400/25 dark:bg-cyan-400/20 dark:hover:bg-cyan-400/30",
 };
 
 function CardItem({
@@ -95,7 +102,7 @@ function CardItem({
         transition,
       };
 
-  const accent = card.color ? ACCENT_BORDER[card.color] || "" : "";
+  const colorStyle = card.color ? CARD_COLOR_STYLES[card.color] || "" : "";
 
   return (
     <div
@@ -105,8 +112,8 @@ function CardItem({
       {...(isOverlay ? {} : listeners)}
       onClick={onClick}
       className={cn(
-        "group rounded-lg border border-border bg-card p-3 shadow-xs transition-all hover:border-primary/60 hover:bg-accent/50 cursor-pointer select-none touch-manipulation [-webkit-touch-callout:none]",
-        accent,
+        "group rounded-lg border p-3 shadow-xs transition-all cursor-pointer select-none touch-manipulation [-webkit-touch-callout:none]",
+        colorStyle || "border-border bg-card hover:border-primary/60 hover:bg-accent/50",
         isDragging && "opacity-35",
         isOverlay && "shadow-2xl ring-2 ring-primary/60 rotate-1"
       )}
@@ -357,6 +364,8 @@ export function BoardView({
   const [confirmDeleteList, setConfirmDeleteList] = useState(false);
 
   const [boardSettingsOpen, setBoardSettingsOpen] = useState(false);
+  const [closePromptCard, setClosePromptCard] = useState<KanbanCard | null>(null);
+  const [closingThread, setClosingThread] = useState(false);
 
   // Separate mouse and touch sensors: a PointerSensor with only a distance
   // constraint loses the gesture on iPad/iOS Safari, because the browser
@@ -456,8 +465,11 @@ export function BoardView({
     setMoveError(null);
 
     try {
-      await moveCard(movedCard.id, targetListId, newPosition);
+      const res = await moveCard(movedCard.id, targetListId, newPosition);
       await onReload();
+      if (res.prompt_close_thread) {
+        setClosePromptCard(movedCard);
+      }
     } catch (err: unknown) {
       setMoveError(err instanceof Error ? err.message : "Failed to move card.");
       await onReload();
@@ -833,6 +845,59 @@ export function BoardView({
         onSaved={() => void onReload()}
         onArchivedOrDeleted={onBoardArchivedOrDeleted}
       />
+
+      {/* Close Discord Thread Prompt */}
+      <Dialog
+        open={closePromptCard !== null}
+        onOpenChange={(open) => {
+          if (!open && !closingThread) setClosePromptCard(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Close Discord Ticket Thread?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground m-0">
+            <strong>{closePromptCard?.title}</strong> was moved to the final column.
+            Do you want to close and lock its Discord thread?
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={closingThread}
+              onClick={() => setClosePromptCard(null)}
+            >
+              Keep Open
+            </Button>
+            <Button
+              type="button"
+              disabled={closingThread}
+              onClick={async () => {
+                if (!closePromptCard) return;
+                setClosingThread(true);
+                try {
+                  await closeCardThread(closePromptCard.id);
+                  setClosePromptCard(null);
+                } catch (err: unknown) {
+                  setMoveError(
+                    err instanceof Error ? err.message : "Failed to close Discord thread."
+                  );
+                  setClosePromptCard(null);
+                } finally {
+                  setClosingThread(false);
+                }
+              }}
+            >
+              {closingThread ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Close Thread"
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

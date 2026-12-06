@@ -213,6 +213,21 @@ class Board(models.Model):
             "Days a card may sit in the last list before auto-archiving (0 to disable)."
         ),
     )
+
+    class ThreadCloseBehavior(models.TextChoices):
+        STAY_OPEN = "stay_open", _("Stay open")
+        AUTO_CLOSE = "auto_close", _("Automatically close tickets")
+        ASK = "ask", _("Ask if to close the ticket")
+
+    ticket_close_behavior = models.CharField(
+        max_length=20,
+        choices=ThreadCloseBehavior.choices,
+        default=ThreadCloseBehavior.AUTO_CLOSE,
+        help_text=_(
+            "How Discord ticket threads are handled when a card is moved to the "
+            "last column."
+        ),
+    )
     is_members_board = models.BooleanField(
         default=False,
         help_text=_(

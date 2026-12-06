@@ -52,6 +52,9 @@ export function BoardFormDialog({
   const [staleHours, setStaleHours] = useState("0");
   const [repeatHours, setRepeatHours] = useState("24");
   const [archiveDays, setArchiveDays] = useState("0");
+  const [ticketCloseBehavior, setTicketCloseBehavior] = useState<
+    "stay_open" | "auto_close" | "ask"
+  >("auto_close");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +83,7 @@ export function BoardFormDialog({
       setStaleHours(String(board.stale_card_alert_hours ?? 0));
       setRepeatHours(String(board.stale_card_repeat_hours ?? 24));
       setArchiveDays(String(board.archive_after_days ?? 0));
+      setTicketCloseBehavior(board.ticket_close_behavior ?? "auto_close");
     } else {
       setName("");
       setDescription("");
@@ -95,6 +99,7 @@ export function BoardFormDialog({
       setStaleHours("0");
       setRepeatHours("24");
       setArchiveDays("0");
+      setTicketCloseBehavior("auto_close");
     }
   }, [open, board]);
 
@@ -124,6 +129,7 @@ export function BoardFormDialog({
       stale_card_alert_hours: Number(staleHours) || 0,
       stale_card_repeat_hours: Number(repeatHours) || 0,
       archive_after_days: Number(archiveDays) || 0,
+      ticket_close_behavior: ticketCloseBehavior,
     };
     try {
       if (isEdit && board) {
@@ -391,6 +397,24 @@ export function BoardFormDialog({
                     onChange={(e) => setArchiveDays(e.target.value)}
                   />
                 </div>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground block mb-1">
+                  Ticket Thread Closing (when moved to last column)
+                </label>
+                <select
+                  value={ticketCloseBehavior}
+                  onChange={(e) =>
+                    setTicketCloseBehavior(
+                      e.target.value as "stay_open" | "auto_close" | "ask"
+                    )
+                  }
+                  className="flex h-9 w-full rounded-md border border-input bg-background/80 px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="stay_open">Stay open</option>
+                  <option value="auto_close">Automatically close tickets</option>
+                  <option value="ask">Ask if to close the ticket</option>
+                </select>
               </div>
             </TabsContent>
           </Tabs>

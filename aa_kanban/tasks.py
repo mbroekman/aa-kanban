@@ -648,16 +648,21 @@ def close_ticket_thread(thread_id: int, status_message: str | None = None):
 def dispatch_ticket_thread_move(card: Card, target_list, status_message: str) -> bool:
     """Tell a card's Discord thread that the card moved to another column.
 
-    When the card lands in the board's last column (Done), the thread is
-    closed automatically: the status update and a closing notice are posted,
-    then the thread is archived and locked. Otherwise only the status update
-    is posted. Returns True when the thread is being closed.
+    When the card lands in the board's last column (Done), behavior depends
+    on ``board.ticket_close_behavior``:
+    - ``auto_close``: close and lock the thread automatically and return True.
+    - ``stay_open`` / ``ask``: post the status update only and return False.
     """
     if not card.discord_thread_id:
         return False
 
-    last_list = target_list.board.lists.order_by("order", "id").last()
-    if last_list and last_list.pk == target_list.pk:
+    board = target_list.board
+    last_list = board.lists.order_by("order", "id").last()
+    if (
+        last_list
+        and last_list.pk == target_list.pk
+        and board.ticket_close_behavior == Board.ThreadCloseBehavior.AUTO_CLOSE
+    ):
         close_ticket_thread.delay(card.discord_thread_id, str(status_message))
         return True
 

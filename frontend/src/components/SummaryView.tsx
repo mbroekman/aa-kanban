@@ -4,7 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchSummary } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { SummaryBoard } from "@/types";
+import { CARD_COLOR_STYLES } from "./BoardView";
 
 interface SummaryViewProps {
   onSelectBoard: (slug: string) => void;
@@ -92,22 +94,33 @@ export function SummaryView({ onSelectBoard }: SummaryViewProps) {
                             Empty
                           </div>
                         ) : (
-                          lst.cards.map((c) => (
-                            <div
-                              key={c.id}
-                              onClick={() => onSelectBoard(b.slug)}
-                              className="rounded border border-border/60 bg-card px-2 py-1.5 text-xs hover:border-primary/60 cursor-pointer"
-                            >
-                              <div className="font-medium truncate">
-                                {c.title}
-                              </div>
-                              {c.assignees.length > 0 && (
-                                <div className="text-[10px] text-muted-foreground truncate mt-0.5">
-                                  {c.assignees.map((u) => u.username).join(", ")}
+                          lst.cards.map((c) => {
+                            const colorCls = c.color
+                              ? CARD_COLOR_STYLES[c.color]
+                              : "";
+                            return (
+                              <div
+                                key={c.id}
+                                onClick={() => onSelectBoard(b.slug)}
+                                className={cn(
+                                  "rounded border px-2 py-1.5 text-xs cursor-pointer transition-colors",
+                                  colorCls ||
+                                    "border-border/60 bg-card hover:border-primary/60"
+                                )}
+                              >
+                                <div className="font-medium truncate">
+                                  {c.title}
                                 </div>
-                              )}
-                            </div>
-                          ))
+                                {c.assignees.length > 0 && (
+                                  <div className="text-[10px] text-muted-foreground truncate mt-0.5">
+                                    {c.assignees
+                                      .map((u) => u.display_name || u.username)
+                                      .join(", ")}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })
                         )}
                       </div>
                     </div>
