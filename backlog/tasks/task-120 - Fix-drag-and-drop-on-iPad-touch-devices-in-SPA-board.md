@@ -1,10 +1,10 @@
 ---
 id: TASK-120
 title: Fix drag-and-drop on iPad / touch devices in SPA board
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-24 19:20'
-updated_date: '2026-11-24 19:20'
+updated_date: '2026-12-05 13:14'
 labels: []
 dependencies: []
 priority: medium
@@ -22,5 +22,5 @@ Kaarten slepen werkt niet op een iPad. Oorzaak: `BoardView.tsx` gebruikt alleen 
 <!-- AC:BEGIN -->
 - [x] #1 Board gebruikt MouseSensor + TouchSensor i.p.v. alleen PointerSensor
 - [x] #2 SPA-bundle opnieuw gebouwd (`aa_kanban/static/aa_kanban/spa/assets/`)
-- [ ] #3 Live geverifieerd op een iPad (long-press en slepen verplaatst kaart, swipe scrollt nog)
+- [x] #3 Live geverifieerd op een iPad (long-press en slepen verplaatst kaart, swipe scrollt nog)
 <!-- AC:END -->

@@ -1,10 +1,10 @@
 ---
 id: TASK-107
 title: Discord thread intake API
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-02 13:18'
-updated_date: '2026-11-02 16:03'
+updated_date: '2026-12-06 14:00'
 labels: []
 dependencies: []
 ordinal: 121000

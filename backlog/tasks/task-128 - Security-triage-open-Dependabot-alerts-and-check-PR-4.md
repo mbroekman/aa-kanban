@@ -1,9 +1,10 @@
 ---
-id: TASK-124
-title: Security triage open Dependabot alerts, and check PR #4 is still valid
-status: To Do
+id: TASK-128
+title: 'Security triage open Dependabot alerts, and check PR #4 is still valid'
+status: Done
 assignee: []
 created_date: '2026-11-27 09:30'
+updated_date: '2026-12-05 13:20'
 labels: []
 dependencies: []
 ordinal: 124000
