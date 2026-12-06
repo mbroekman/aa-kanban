@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.11] - 2026-12-06
+
+### Fixed
+
+- **SPA bundle path:** v2.1.10 shipped the SPA bundle in a nested `spa/assets/assets/` folder, so the board page could not load its JavaScript and CSS. The bundle is back in `spa/assets/`, `frontend/build.ps1` no longer nests the folder, and a test checks that the files `spa.html` loads ship in the package.
+
 ## [2.1.10] - 2026-12-06
 
 ### Changed
