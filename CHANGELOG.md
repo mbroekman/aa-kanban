@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Team and group user selection (TASK-129):** The Edit Team and Edit Group dialogs in Settings now pick users from a dropdown and show the selected users as removable chips, instead of one toggle button per user. The selector is a shared `UserMultiSelect` component, also used for card assignees.
+
 ## [2.1.9] - 2026-12-06
 
 ### Changed

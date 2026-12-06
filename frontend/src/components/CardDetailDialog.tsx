@@ -8,9 +8,7 @@ import {
   Tag,
   Trash2,
   Users,
-  X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,6 +27,7 @@ import {
   uploadImage,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { UserMultiSelect } from "./UserMultiSelect";
 import type { KanbanCard, LabelItem, TeamItem, UserRef } from "@/types";
 
 interface CardDetailDialogProps {
@@ -505,64 +504,15 @@ export function CardDetailDialog({
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block mb-1.5">
                     Assignees
                   </label>
-                  {selectedAssigneeIds.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-2">
-                      {selectedAssigneeIds.map((uid) => {
-                        const u =
-                          availableUsers.find((user) => user.id === uid) ||
-                          card?.assignees.find((user) => user.id === uid);
-                        if (!u) return null;
-                        return (
-                          <Badge
-                            key={u.id}
-                            variant="default"
-                            className="text-[11px] flex items-center gap-1 pr-1"
-                          >
-                            <span>{u.display_name || u.username}</span>
-                            {canWrite && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setSelectedAssigneeIds((prev) =>
-                                    prev.filter((id) => id !== u.id)
-                                  )
-                                }
-                                title={`Remove ${u.display_name || u.username}`}
-                                className="rounded-full p-0.5 hover:bg-black/20 cursor-pointer bg-transparent border-0 text-current"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            )}
-                          </Badge>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {canWrite ? (
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        const uid = Number(e.target.value);
-                        if (uid && !selectedAssigneeIds.includes(uid)) {
-                          setSelectedAssigneeIds((prev) => [...prev, uid]);
-                        }
-                      }}
-                      className="flex h-9 w-full rounded-md border border-input bg-background/80 px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <option value="">+ Assign user...</option>
-                      {availableUsers
-                        .filter((u) => !selectedAssigneeIds.includes(u.id))
-                        .map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.display_name || u.username}
-                          </option>
-                        ))}
-                    </select>
-                  ) : selectedAssigneeIds.length === 0 ? (
-                    <p className="text-xs text-muted-foreground italic m-0">
-                      Unassigned
-                    </p>
-                  ) : null}
+                  <UserMultiSelect
+                    users={availableUsers}
+                    fallbackUsers={card.assignees}
+                    selectedIds={selectedAssigneeIds}
+                    onChange={setSelectedAssigneeIds}
+                    disabled={!canWrite}
+                    placeholder="+ Assign user..."
+                    emptyText="Unassigned"
+                  />
                 </div>
 
                 {canWrite && (

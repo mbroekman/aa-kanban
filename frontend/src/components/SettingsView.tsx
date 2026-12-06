@@ -22,6 +22,7 @@ import {
   updateGlobalSettings,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { UserMultiSelect } from "./UserMultiSelect";
 import type {
   LabelItem,
   SettingsGroup,
@@ -457,25 +458,14 @@ export function SettingsView() {
               <label className="text-xs font-medium text-muted-foreground block mb-1">
                 Users
               </label>
-              <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto rounded-md border border-border p-2">
-                {data.all_users.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() =>
-                      setGroupMemberIds((prev) => toggleId(prev, u.id))
-                    }
-                    className={cn(
-                      "rounded px-2 py-0.5 text-xs border cursor-pointer",
-                      groupMemberIds.includes(u.id)
-                        ? "bg-primary/20 border-primary text-foreground"
-                        : "bg-transparent border-border text-muted-foreground"
-                    )}
-                  >
-                    {u.username}
-                  </button>
-                ))}
-              </div>
+              <UserMultiSelect
+                users={data.all_users}
+                fallbackUsers={
+                  data.groups.find((g) => g.id === editGroupId)?.members
+                }
+                selectedIds={groupMemberIds}
+                onChange={setGroupMemberIds}
+              />
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-1">
@@ -569,25 +559,14 @@ export function SettingsView() {
               <label className="text-xs font-medium text-muted-foreground block mb-1">
                 Users
               </label>
-              <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto rounded-md border border-border p-2">
-                {data.all_users.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() =>
-                      setTeamMemberIds((prev) => toggleId(prev, u.id))
-                    }
-                    className={cn(
-                      "rounded px-2 py-0.5 text-xs border cursor-pointer",
-                      teamMemberIds.includes(u.id)
-                        ? "bg-primary/20 border-primary text-foreground"
-                        : "bg-transparent border-border text-muted-foreground"
-                    )}
-                  >
-                    {u.username}
-                  </button>
-                ))}
-              </div>
+              <UserMultiSelect
+                users={data.all_users}
+                fallbackUsers={
+                  data.teams.find((t) => t.id === editTeamId)?.members
+                }
+                selectedIds={teamMemberIds}
+                onChange={setTeamMemberIds}
+              />
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-1">
