@@ -3,10 +3,10 @@ id: TASK-130
 title: >-
   Group membership rules: open a ticket when someone joins or leaves an Auth
   group
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-09 07:12'
-updated_date: '2026-12-09 07:17'
+updated_date: '2026-12-09 08:27'
 labels: []
 dependencies: []
 ordinal: 513000
@@ -26,3 +26,9 @@ Directors need to grant or revoke in-game corp roles by hand (ESI cannot change 
 - [x] #4 The member is not invited to the ticket thread
 - [x] #5 Tests cover add, remove, clear, disabled rule and non-ruled groups
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Released in v2.1.12 and deployed to prod 2026-12-09. Rule Industrialist -> Director (action 'Industrialist role') created on prod.
+<!-- SECTION:NOTES:END -->
