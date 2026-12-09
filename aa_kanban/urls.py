@@ -365,6 +365,16 @@ urlpatterns = [
         views_spa_api.api_delete_label,
         name="spa_api_delete_label",
     ),
+    path(
+        "api/v1/settings/group-rules/save/",
+        views_spa_api.api_save_group_ticket_rule,
+        name="spa_api_save_group_ticket_rule",
+    ),
+    path(
+        "api/v1/settings/group-rules/<int:rule_id>/delete/",
+        views_spa_api.api_delete_group_ticket_rule,
+        name="spa_api_delete_group_ticket_rule",
+    ),
     # Must stay LAST: Alliance Auth stops adding its login check to the patterns
     # after an excluded (public) view. Public because it uses an API key; needs
     # "aa_kanban" in APPS_WITH_PUBLIC_VIEWS.

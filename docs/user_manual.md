@@ -273,6 +273,14 @@ All business and organizational configuration is managed through the **Settings*
 - **Label Creation & Editing**: Create and edit shared tags used across all boards. Click the Edit button on any label to modify its name, color, and ticket form availability in the Edit Label modal.
 - **Color Palette**: Choose distinct, accessible colors with high contrast for both light and dark themes.
 
+### Tab 4: Group Tickets
+
+Some follow-up work after a group change can only be done in-game. ESI cannot give or take away corporation roles, for example. A group ticket rule turns each join or leave into a ticket for a team.
+
+- **Rule**: pick an Auth group, the team that gets the ticket (it needs a ticket board), and the in-game action, such as `Factory Manager role`. Choose whether a join, a leave, or both open a ticket. Turn a rule off with **Enabled** without deleting it.
+- **The ticket**: lands in the first column of the team's ticket board, assigned to the team, with a Discord ticket thread that pings the team. The title says what to do (`Give Factory Manager role: <main>` or `Remove ...`). The description lists the member's main and other characters with their corporation, so the team can see which character needs the role.
+- **Who triggers it**: every group change counts: a smart group adding or removing someone, a leader approving a request, an admin edit, or a member leaving. The member is not added to the ticket thread.
+
 ______________________________________________________________________
 
 ## 10. Technical Configuration & Celery Setup

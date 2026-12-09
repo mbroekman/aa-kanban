@@ -7,3 +7,8 @@ class AaKanbanConfig(AppConfig):
     name = "aa_kanban"
     label = "aa_kanban"
     verbose_name = _("Kanban")
+
+    def ready(self):
+        from .group_tickets import connect_signals
+
+        connect_signals()

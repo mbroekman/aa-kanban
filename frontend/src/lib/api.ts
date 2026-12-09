@@ -414,3 +414,27 @@ export async function deleteLabel(labelId: number): Promise<SettingsPayload> {
     body: JSON.stringify({}),
   });
 }
+
+export async function saveGroupTicketRule(data: {
+  id?: number;
+  group_id: number;
+  team_id: number;
+  on_join: boolean;
+  on_leave: boolean;
+  action: string;
+  enabled: boolean;
+}): Promise<SettingsPayload> {
+  const { apiPrefix } = getSpaConfig();
+  return requestJson(`${apiPrefix}settings/group-rules/save/`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteGroupTicketRule(ruleId: number): Promise<SettingsPayload> {
+  const { apiPrefix } = getSpaConfig();
+  return requestJson(`${apiPrefix}settings/group-rules/${ruleId}/delete/`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}

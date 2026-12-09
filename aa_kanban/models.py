@@ -738,3 +738,50 @@ class IntakeApiKey(models.Model):
         return cls.objects.filter(
             key_hash=cls.hash_key(raw_key), is_active=True
         ).first()
+
+
+class GroupTicketRule(models.Model):
+    """Open a ticket for a team when someone joins or leaves an Auth group.
+
+    Used for things Auth cannot do itself, such as giving or taking away an
+    in-game corporation role (ESI cannot change roles).
+    """
+
+    group = models.ForeignKey(
+        Group,
+        on_delete=models.CASCADE,
+        related_name="kanban_ticket_rules",
+        help_text=_("Auth group to watch."),
+    )
+    team = models.ForeignKey(
+        KanbanTeam,
+        on_delete=models.CASCADE,
+        related_name="group_ticket_rules",
+        help_text=_("Team that gets the ticket, on its ticket board."),
+    )
+    on_join = models.BooleanField(
+        default=True, help_text=_("Open a ticket when someone joins the group.")
+    )
+    on_leave = models.BooleanField(
+        default=True, help_text=_("Open a ticket when someone leaves the group.")
+    )
+    action = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("What to do in-game, e.g. 'Factory Manager role'."),
+    )
+    enabled = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("Group ticket rule")
+        verbose_name_plural = _("Group ticket rules")
+        ordering = ["group__name", "team__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["group", "team"], name="unique_group_ticket_rule"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.group.name} -> {self.team.name}"

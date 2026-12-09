@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- **Group tickets:** a rule in Settings > Group tickets opens a ticket for a team when someone joins or leaves an Auth group, for work that can only be done in-game, such as giving or taking away a corporation role. The ticket lands on the team's ticket board with a Discord ticket thread, names the in-game action, and lists the member's main and characters with their corporation. The member is not added to the thread.
+
 ## [2.1.11] - 2026-12-06
 
 ### Fixed

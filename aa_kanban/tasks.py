@@ -668,3 +668,15 @@ def dispatch_ticket_thread_move(card: Card, target_list, status_message: str) ->
 
     notify_ticket_thread.delay(card.discord_thread_id, str(status_message))
     return False
+
+
+@shared_task
+def open_group_tickets(user_id: int, group_ids: list[int], change: str):
+    """Open tickets for a group join or leave (see group_tickets.GroupTicketRule)."""
+    from .group_tickets import open_tickets
+
+    cards = open_tickets(user_id, group_ids, change)
+    if cards:
+        logger.info(
+            "Opened %s group ticket(s) for user %s (%s)", len(cards), user_id, change
+        )

@@ -24,6 +24,7 @@ from .models import (
     Board,
     Card,
     Comment,
+    GroupTicketRule,
     KanbanGroup,
     KanbanSetting,
     KanbanTeam,
@@ -1251,6 +1252,20 @@ def _serialize_settings_payload() -> dict[str, Any]:
             for t in teams
         ],
         "labels": [_serialize_label(lbl) for lbl in labels],
+        "group_ticket_rules": [
+            {
+                "id": r.pk,
+                "group_id": r.group_id,
+                "group_name": r.group.name,
+                "team_id": r.team_id,
+                "team_name": r.team.name,
+                "on_join": r.on_join,
+                "on_leave": r.on_leave,
+                "action": r.action,
+                "enabled": r.enabled,
+            }
+            for r in GroupTicketRule.objects.select_related("group", "team")
+        ],
         "global_settings": {
             "board_creation_webhook": cfg.board_creation_webhook or "",
             "members_page_name": cfg.members_page_name,
@@ -1418,6 +1433,48 @@ def api_save_label(request: HttpRequest) -> JsonResponse:
 def api_delete_label(request: HttpRequest, label_id: int) -> JsonResponse:
     """Delete a global Label."""
     get_object_or_404(Label, pk=label_id).delete()
+    return JsonResponse(_serialize_settings_payload())
+
+
+@login_required
+@permission_required("aa_kanban.basic_access", raise_exception=True)
+@manage_boards_required
+@require_POST
+def api_save_group_ticket_rule(request: HttpRequest) -> JsonResponse:
+    """Create or update a rule that opens a ticket on group join/leave."""
+    data = _json_body(request)
+    try:
+        group = AuthGroup.objects.get(pk=data.get("group_id"))
+        team = KanbanTeam.objects.get(pk=data.get("team_id"))
+    except (AuthGroup.DoesNotExist, KanbanTeam.DoesNotExist, ValueError, TypeError):
+        return JsonResponse({"error": _("Choose a group and a team.")}, status=400)
+    rule_id = data.get("id")
+    rule = get_object_or_404(GroupTicketRule, pk=rule_id) if rule_id else None
+    clash = GroupTicketRule.objects.filter(group=group, team=team)
+    if rule:
+        clash = clash.exclude(pk=rule.pk)
+    if clash.exists():
+        return JsonResponse(
+            {"error": _("This group already has a rule for that team.")}, status=400
+        )
+    rule = rule or GroupTicketRule()
+    rule.group = group
+    rule.team = team
+    rule.on_join = bool(data.get("on_join", True))
+    rule.on_leave = bool(data.get("on_leave", True))
+    rule.action = str(data.get("action", "")).strip()[:255]
+    rule.enabled = bool(data.get("enabled", True))
+    rule.save()
+    return JsonResponse(_serialize_settings_payload())
+
+
+@login_required
+@permission_required("aa_kanban.basic_access", raise_exception=True)
+@manage_boards_required
+@require_POST
+def api_delete_group_ticket_rule(request: HttpRequest, rule_id: int) -> JsonResponse:
+    """Delete a group ticket rule."""
+    get_object_or_404(GroupTicketRule, pk=rule_id).delete()
     return JsonResponse(_serialize_settings_payload())
 
 

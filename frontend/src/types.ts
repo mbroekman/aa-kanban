@@ -168,10 +168,23 @@ export interface SettingsTeam {
   auth_groups: GroupRef[];
 }
 
+export interface GroupTicketRule {
+  id: number;
+  group_id: number;
+  group_name: string;
+  team_id: number;
+  team_name: string;
+  on_join: boolean;
+  on_leave: boolean;
+  action: string;
+  enabled: boolean;
+}
+
 export interface SettingsPayload {
   groups: SettingsGroup[];
   teams: SettingsTeam[];
   labels: LabelItem[];
+  group_ticket_rules: GroupTicketRule[];
   global_settings: {
     board_creation_webhook: string;
     members_page_name: string;

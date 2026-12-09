@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Loader2, Pencil, Plus, Settings, Tag, Trash2, Users } from "lucide-react";
+import {
+  Loader2,
+  Pencil,
+  Plus,
+  Settings,
+  Tag,
+  Ticket,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +22,12 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   deleteGroup,
+  deleteGroupTicketRule,
   deleteLabel,
   deleteTeam,
   fetchSettings,
   saveGroup,
+  saveGroupTicketRule,
   saveLabel,
   saveTeam,
   updateGlobalSettings,
@@ -24,6 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { UserMultiSelect } from "./UserMultiSelect";
 import type {
+  GroupTicketRule,
   LabelItem,
   SettingsGroup,
   SettingsPayload,
@@ -73,6 +85,16 @@ export function SettingsView() {
   const [labelName, setLabelName] = useState("");
   const [labelColor, setLabelColor] = useState("primary");
   const [labelIsTicket, setLabelIsTicket] = useState(false);
+
+  // Group ticket rule modal
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const [editRuleId, setEditRuleId] = useState<number | undefined>();
+  const [ruleGroupId, setRuleGroupId] = useState("");
+  const [ruleTeamId, setRuleTeamId] = useState("");
+  const [ruleOnJoin, setRuleOnJoin] = useState(true);
+  const [ruleOnLeave, setRuleOnLeave] = useState(true);
+  const [ruleAction, setRuleAction] = useState("");
+  const [ruleEnabled, setRuleEnabled] = useState(true);
 
   const applyPayload = (payload: SettingsPayload) => {
     setData(payload);
@@ -182,6 +204,41 @@ export function SettingsView() {
     }
   };
 
+  const openRuleModal = (r?: GroupTicketRule) => {
+    setEditRuleId(r?.id);
+    setRuleGroupId(r ? String(r.group_id) : "");
+    setRuleTeamId(r ? String(r.team_id) : "");
+    setRuleOnJoin(r?.on_join ?? true);
+    setRuleOnLeave(r?.on_leave ?? true);
+    setRuleAction(r?.action || "");
+    setRuleEnabled(r?.enabled ?? true);
+    setRuleOpen(true);
+  };
+
+  const handleSaveRule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      applyPayload(
+        await saveGroupTicketRule({
+          id: editRuleId,
+          group_id: Number(ruleGroupId),
+          team_id: Number(ruleTeamId),
+          on_join: ruleOnJoin,
+          on_leave: ruleOnLeave,
+          action: ruleAction.trim(),
+          enabled: ruleEnabled,
+        })
+      );
+      setRuleOpen(false);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save rule.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveLabel = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -235,6 +292,9 @@ export function SettingsView() {
           <TabsTrigger value="groups">Groups ({data.groups.length})</TabsTrigger>
           <TabsTrigger value="teams">Teams ({data.teams.length})</TabsTrigger>
           <TabsTrigger value="labels">Labels ({data.labels.length})</TabsTrigger>
+          <TabsTrigger value="group-tickets">
+            Group tickets ({data.group_ticket_rules.length})
+          </TabsTrigger>
           <TabsTrigger value="global">Global</TabsTrigger>
         </TabsList>
 
@@ -379,6 +439,73 @@ export function SettingsView() {
                       size="icon"
                       variant="ghost"
                       onClick={async () => applyPayload(await deleteLabel(lbl.id))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* Group tickets Tab */}
+        <TabsContent value="group-tickets" className="space-y-3 pt-2">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground m-0">
+              Open a ticket for a team when someone joins or leaves an Auth group, for
+              work that can only be done in-game (such as corporation roles).
+            </p>
+            <Button size="sm" onClick={() => openRuleModal()}>
+              <Plus className="h-3.5 w-3.5" />
+              New Rule
+            </Button>
+          </div>
+          {data.group_ticket_rules.length === 0 && (
+            <p className="text-sm text-muted-foreground">No rules yet.</p>
+          )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {data.group_ticket_rules.map((r) => (
+              <Card key={r.id} className={cn(!r.enabled && "opacity-60")}>
+                <CardHeader className="py-3 flex-row items-start justify-between space-y-0">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Ticket className="h-3.5 w-3.5 text-primary" />
+                      <span className="text-sm font-medium">
+                        {r.group_name} &rarr; {r.team_name}
+                      </span>
+                      {!r.enabled && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Off
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {r.on_join && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          On join
+                        </Badge>
+                      )}
+                      {r.on_leave && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          On leave
+                        </Badge>
+                      )}
+                    </div>
+                    {r.action && (
+                      <p className="text-xs text-muted-foreground m-0">{r.action}</p>
+                    )}
+                  </div>
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" onClick={() => openRuleModal(r)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={async () =>
+                        applyPayload(await deleteGroupTicketRule(r.id))
+                      }
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -659,6 +786,99 @@ export function SettingsView() {
               </Button>
               <Button type="submit" disabled={saving || !labelName.trim()}>
                 Save Label
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Group ticket rule Dialog */}
+      <Dialog open={ruleOpen} onOpenChange={setRuleOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editRuleId ? "Edit Rule" : "New Rule"}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveRule} className="space-y-4">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                Auth Group
+              </label>
+              <select
+                value={ruleGroupId}
+                onChange={(e) => setRuleGroupId(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
+              >
+                <option value="">Choose a group...</option>
+                {data.all_auth_groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                Team (gets the ticket on its ticket board)
+              </label>
+              <select
+                value={ruleTeamId}
+                onChange={(e) => setRuleTeamId(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
+              >
+                <option value="">Choose a team...</option>
+                {data.teams.map((t) => (
+                  <option key={t.id} value={t.id} disabled={!t.ticket_board_id}>
+                    {t.name}
+                    {t.ticket_board_id ? "" : " (no ticket board)"}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                In-game action
+              </label>
+              <Input
+                value={ruleAction}
+                onChange={(e) => setRuleAction(e.target.value)}
+                placeholder="e.g. Factory Manager role"
+              />
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ruleOnJoin}
+                  onChange={(e) => setRuleOnJoin(e.target.checked)}
+                />
+                <span>On join</span>
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ruleOnLeave}
+                  onChange={(e) => setRuleOnLeave(e.target.checked)}
+                />
+                <span>On leave</span>
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ruleEnabled}
+                  onChange={(e) => setRuleEnabled(e.target.checked)}
+                />
+                <span>Enabled</span>
+              </label>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setRuleOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={saving || !ruleGroupId || !ruleTeamId}
+              >
+                Save Rule
               </Button>
             </div>
           </form>
